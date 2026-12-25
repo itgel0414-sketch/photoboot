@@ -26,19 +26,10 @@
   .mini { display: grid; gap: 3px; background: #ffc9d9; padding: 4px; border-radius: 4px; }
   .mini i { width: 20px; height: 15px; background: #fff; }
   [hidden] { display: none !important; }
-  canvas { max-width: 240px; width: 100%; box-shadow: 0 8px 24px rgba(255,92,154,.3); margin: 12px auto; display: block; border-radius: 12px; touch-action: none; cursor: pointer; }
+  canvas { max-width: 240px; width: 100%; box-shadow: 0 8px 24px rgba(255,92,154,.3); margin: 12px auto; display: block; border-radius: 12px; cursor: pointer; }
   #result { display: none; }
   input { font-family: inherit; font-size: 1rem; color: #ff5c9a; border: 3px solid #ff9ec4; border-radius: 99px; padding: 8px 16px; text-align: center; }
   select { font-family: inherit; font-size: 1rem; color: #ff5c9a; border: 3px solid #ff9ec4; border-radius: 99px; padding: 6px 14px; background: #fff; }
-
-  /* New sticker picker styles */
-  .sticker-btn {
-    width: 64px; height: 64px; padding: 4px; border-radius: 16px;
-    background: #fff; border: 3px solid #ff9ec4; box-shadow: 0 3px 0 #ffb8d4;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .sticker-btn img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-  .sticker-tip { font-size: 0.9rem; color: #c95d88; margin-top: -4px; }
 </style>
 </head>
 <body>
@@ -76,16 +67,6 @@
     <div class="group" id="frames"></div>
     <p>✏️ 문구</p>
     <div class="group"><input id="title" maxlength="14" value="네컷 부스"></div>
-
-    <p>🐱 스티커 (누르면 추가, 드래그해서 이동!)</p>
-    <p class="sticker-tip">※ 사진에서 스티커를 끌어 원하는 곳에 놓으세요</p>
-    <div class="group" id="stickers"></div>
-    <div class="group" id="sizes"></div>
-    <div class="group">
-      <button id="undoSticker">↩ 되돌리기</button>
-      <button id="clearStickers">🗑️ 전체 삭제</button>
-    </div>
-
     <button class="main" id="save">⬇️ 사진 저장</button>
   </div>
 
@@ -95,12 +76,7 @@
   const $ = id => document.getElementById(id);
   const W = 600, H = 450, PAD = 30;
   let shots = [], filter = '원본', color = '#ffc9d9', frame = '기본';
-  let layout = '세로', size = '보통';
-
-  // Stickers placed on the photo: { img, x, y, size }
-  let placedStickers = [];
-  let dragging = null;
-  let dragMoved = false;
+  let layout = '세로';
 
   const layouts = {
     '세로': { cols: 1, rows: 4, cells: [[0,0],[0,1],[0,2],[0,3]] },
@@ -109,7 +85,6 @@
     '6컷': { cols: 2, rows: 3, cells: [[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]] }
   };
 
-  // Added missing filters object
   const filters = {
     '원본': null,
     '흑백': (r, g, b) => { const v = r * .299 + g * .587 + b * .114; return [v, v, v]; },
@@ -121,58 +96,7 @@
     '밝게': (r, g, b) => [Math.min(255, r + 25), Math.min(255, g + 25), Math.min(255, b + 25)]
   };
 
-  const sizes = { '작게': 90, '보통': 140, '크게': 200 };
   const frames = { '기본': '', '하트': '💗', '꽃': '🌸', '별': '⭐', '리본': '🎀', '체크': '', '필름': '' };
-
-  // Load 4x4 cat sticker sheet and slice it into 16 individual stickers
-  const stickerSheet = new Image();
-  stickerSheet.src = '분석 출력 1.jpg'; // Must be in the same folder as index.html
-  stickerSheet.onload = () => {
-    const cols = 4, rows = 4;
-    const sw = stickerSheet.width / cols;
-    const sh = stickerSheet.height / rows;
-    const container = $('stickers');
-    container.innerHTML = '';
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const part = document.createElement('canvas');
-        part.width = sw;
-        part.height = sh;
-        const ctx = part.getContext('2d');
-        ctx.drawImage(stickerSheet, c * sw, r * sh, sw, sh, 0, 0, sw, sh);
-
-        // Make white background transparent
-        const imgData = ctx.getImageData(0, 0, sw, sh);
-        const d = imgData.data;
-        for (let i = 0; i < d.length; i += 4) {
-          if (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240) {
-            d[i + 3] = 0;
-          }
-        }
-        ctx.putImageData(imgData, 0, 0);
-
-        const btn = document.createElement('button');
-        btn.className = 'sticker-btn';
-        const thumb = new Image();
-        thumb.src = part.toDataURL('image/png');
-        btn.appendChild(thumb);
-
-        // Click sticker button to add it to the center of the canvas
-        btn.onclick = () => {
-          const canvas = $('strip');
-          placedStickers.push({
-            img: part,
-            x: canvas.width / 2,
-            y: canvas.height / 2,
-            size: sizes[size]
-          });
-          draw();
-        };
-        container.appendChild(btn);
-      }
-    }
-  };
 
   navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
     .then(stream => {
@@ -213,7 +137,6 @@
     $('start').disabled = true;
     $('home').disabled = true;
     shots = [];
-    placedStickers = [];
     draw();
     const total = layouts[layout].cells.length;
     for (let i = 1; i <= total; i++) {
@@ -235,63 +158,11 @@
     draw();
   };
 
-  // Helper to get pointer coordinates inside the canvas
-  function getCanvasPos(e) {
-    const c = $('strip'), box = c.getBoundingClientRect();
-    return {
-      x: (e.clientX - box.left) * c.width / box.width,
-      y: (e.clientY - box.top) * c.height / box.height
-    };
-  }
-
-  // Drag stickers using Pointer Events (works for both mouse and touch)
-  $('strip').addEventListener('pointerdown', e => {
-    if ($('result').style.display !== 'block') return;
-    const { x, y } = getCanvasPos(e);
-    dragMoved = false;
-
-    // Check top-to-bottom if a sticker was pressed
-    for (let i = placedStickers.length - 1; i >= 0; i--) {
-      const s = placedStickers[i];
-      if (Math.abs(x - s.x) <= s.size / 2 && Math.abs(y - s.y) <= s.size / 2) {
-        dragging = s;
-        // Bring selected sticker to the front
-        placedStickers.splice(i, 1);
-        placedStickers.push(dragging);
-        $('strip').setPointerCapture(e.pointerId);
-        draw();
-        return;
-      }
-    }
-  });
-
-  $('strip').addEventListener('pointermove', e => {
-    if (!dragging) return;
-    const { x, y } = getCanvasPos(e);
-    dragging.x = x;
-    dragging.y = y;
-    dragMoved = true;
-    draw();
-  });
-
-  $('strip').addEventListener('pointerup', e => {
-    if (dragging) {
-      dragging = null;
-      $('strip').releasePointerCapture(e.pointerId);
-    }
-  });
-
-  // Click a photo to retake it (when not dragging a sticker)
   $('strip').onclick = async e => {
-    if ($('result').style.display !== 'block' || dragMoved) return;
-    const { x: px, y: py } = getCanvasPos(e);
-
-    // Ignore retake if clicking on a sticker
-    const hitSticker = placedStickers.some(s =>
-      Math.abs(px - s.x) <= s.size / 2 && Math.abs(py - s.y) <= s.size / 2
-    );
-    if (hitSticker) return;
-
+    if ($('result').style.display !== 'block') return;
+    const c = $('strip'), box = c.getBoundingClientRect();
+    const px = (e.clientX - box.left) * c.width / box.width;
+    const py = (e.clientY - box.top) * c.height / box.height;
     const i = positions().findIndex(p => px >= p.x && px <= p.x + p.w && py >= p.y && py <= p.y + p.h);
     if (i < 0 || !confirm((i + 1) + '번 사진을 다시 찍을까요?')) return;
 
@@ -317,19 +188,8 @@
 
   $('home').onclick = () => {
     shots = [];
-    placedStickers = [];
     $('msg').textContent = '';
     show(1);
-  };
-
-  $('undoSticker').onclick = () => {
-    placedStickers.pop();
-    draw();
-  };
-
-  $('clearStickers').onclick = () => {
-    placedStickers = [];
-    draw();
   };
 
   const positions = () => layouts[layout].cells.map(([col, row]) =>
@@ -403,12 +263,6 @@
       }
     });
 
-    // Draw placed cat stickers
-    placedStickers.forEach(s => {
-      x.drawImage(s.img, s.x - s.size / 2, s.y - s.size / 2, s.size, s.size);
-    });
-
-    // Title and date
     x.textAlign = 'center';
     x.textBaseline = 'alphabetic';
     x.fillStyle = color === '#222222' ? '#ffffff' : '#a8456b';
@@ -450,7 +304,6 @@
     b.onclick = () => {
       layout = name;
       shots = [];
-      placedStickers = [];
       show(2);
       draw();
       if (!$('start').disabled) $('msg').textContent = shape.cells.length + '장을 찍어요. 준비되면 시작!';
@@ -460,13 +313,6 @@
 
   makeButtons('filters', filters, filter, v => filter = v);
   makeButtons('frames', frames, frame, v => frame = v);
-  // Changing the size also resizes the most recently selected sticker
-  makeButtons('sizes', sizes, size, v => {
-    size = v;
-    if (placedStickers.length > 0) {
-      placedStickers[placedStickers.length - 1].size = sizes[v];
-    }
-  });
 
   ['#ffffff', '#222222', '#ffc9d9', '#c9e4ff', '#d8f5c8', '#fff1a8'].forEach(value => {
     const b = document.createElement('button');
