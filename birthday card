@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Төрсөн өдрийн мэнд хүргэе! 🎂✨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Comfortaa', 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #ffeef2 0%, #f3e8ff 50%, #e0f2fe 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            color: #5a4a66;
+            padding: 20px;
+        }
+
+        /* Хөвөх бөмбөлгүүд болон зүрхнүүд */
+        .floating-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .floater {
+            position: absolute;
+            bottom: -50px;
+            font-size: 24px;
+            animation: floatUp 10s linear infinite;
+            opacity: 0.7;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+            100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Үндсэн карт */
+        .card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border: 3px solid #ffffff;
+            border-radius: 30px;
+            padding: 40px 30px;
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(255, 182, 193, 0.35);
+            position: relative;
+            z-index: 1;
+            transition: transform 0.3s ease;
+        }
+
+        /* Эхний бэлгийн дэлгэц */
+        #gift-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .gift-box {
+            font-size: 90px;
+            cursor: pointer;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: bounce 2s infinite;
+            user-select: none;
+        }
+
+        .gift-box:hover {
+            transform: scale(1.15) rotate(-5deg);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #ff6b9e;
+            line-height: 1.4;
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: #8b7b9b;
+            line-height: 1.6;
+        }
+
+        /* Гол мэндчилгээний хэсэг */
+        #greeting-screen {
+            display: none;
+            animation: fadeIn 0.8s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .cake-container {
+            font-size: 80px;
+            margin: 10px 0;
+            position: relative;
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .candle-flame {
+            font-size: 28px;
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: flicker 0.5s infinite alternate;
+            transition: opacity 0.4s ease;
+        }
+
+        @keyframes flicker {
+            from { transform: translateX(-50%) scale(1); opacity: 1; }
+            to { transform: translateX(-50%) scale(1.2); opacity: 0.8; }
+        }
+
+        .message-box {
+            background: #fff5f8;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+            border: 2px dashed #ffb8d1;
+            font-size: 15px;
+            line-height: 1.7;
+            color: #5c4966;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #ff7eb3, #ff758c);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 50px;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(255, 117, 140, 0.4);
+            transition: all 0.25s ease;
+            margin: 8px 5px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(255, 117, 140, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #a18cd1, #fbc2eb);
+            box-shadow: 0 8px 20px rgba(161, 140, 209, 0.35);
+        }
+
+        .wish-note {
+            margin-top: 15px;
+            font-size: 13px;
+            color: #ff6b9e;
+            font-weight: 600;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="floating-bg" id="floating-bg"></div>
+
+    <div class="card">
+        <!-- 1. Эхлэх дэлгэц (Бэлэг) -->
+        <div id="gift-screen">
+            <div class="title">Хөөх! Чамд нэг нууц бэлэг байна...</div>
+            <div class="subtitle">Доорх бэлэг дээр дараад нээж үзээрэй! 👇</div>
+            <div class="gift-box" onclick="openGift()">🎁</div>
+            <button class="btn" onclick="openGift()">Бэлгийг нээх ✨</button>
+        </div>
+
+        <!-- 2. Мэндчилгээний дэлгэц -->
+        <div id="greeting-screen">
+            <div class="title">Төрсөн өдрийн мэнд хүргэе! 🎉</div>
+            
+            <div class="cake-container" onclick="blowCandle()" title="Лааг үлээж унтраагаарай!">
+                <span class="candle-flame" id="flame">🔥</span>
+                🎂
+            </div>
+            
+            <div class="wish-note" id="wish-status">✨ Торт эсвэл лаан дээр дарж хүслээ шивнэн үлээгээрэй!</div>
+
+            <div class="message-box">
+                Хайрт найз <b>[Найзын нэр]</b> минь! 💖<br><br>
+                Өнөөдөр бол дэлхийн хамгийн хөөрхөн, сайхан сэтгэлтэй, гайхалтай нэгэн мэндэлсэн онцгой өдөр! 
+                Шинэ нас чинь инээд хөөр, аз жаргал, сайхан дурсамж, биелсэн хүсэл бүхнээр дүүрэн байх болтугай. 
+                Үргэлж миний дэргэд байж, амьдралыг минь илүү гэрэлтэй болгодогт маш их баярлалаа! 🥺🫶<br><br>
+                <b>— Чамд хайртай, [Чиний нэр] 🌸</b>
+            </div>
+
+            <div>
+                <button class="btn" onclick="celebrate()">Салют буудуулах 🎊</button>
+                <button class="btn btn-secondary" onclick="resetCandle()">Лааг дахин асаах 🕯️</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Арын хөвөх эможинуудыг үүсгэх
+        const emojis = ['💖', '🎈', '✨', '🌸', '🎀', '🍰', '⭐'];
+        const bg = document.getElementById('floating-bg');
+
+        for (let i = 0; i < 20; i++) {
+            const el = document.createElement('div');
+            el.classList.add('floater');
+            el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.animationDuration = (Math.random() * 6 + 6) + 's';
+            el.style.animationDelay = (Math.random() * 5) + 's';
+            el.style.fontSize = (Math.random() * 16 + 18) + 'px';
+            bg.appendChild(el);
+        }
+
+        // Бэлэг нээх үйлдэл
+        function openGift() {
+            document.getElementById('gift-screen').style.display = 'none';
+            document.getElementById('greeting-screen').style.display = 'block';
+            celebrate();
+        }
+
+        // Конфетти / Салют буудуулах
+        function celebrate() {
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#ff7eb3', '#fbc2eb', '#a18cd1', '#ffd700', '#a8edea']
+            });
+        }
+
+        // Лаа үлээж унтраах
+        let isBlown = false;
+        function blowCandle() {
+            if (!isBlown) {
+                document.getElementById('flame').style.opacity = '0';
+                document.getElementById('wish-status').innerText = 'Ураа! Чиний бүх хүсэл заавал биелэх болно! 🌠💖';
+                isBlown = true;
+                celebrate();
+            }
+        }
+
+        // Лааг дахин асаах
+        function resetCandle() {
+            document.getElementById('flame').style.opacity = '1';
+            document.getElementById('wish-status').innerText = '✨ Торт эсвэл лаан дээр дарж хүслээ шивнэн үлээгээрэй!';
+            isBlown = false;
+        }
+    </script>
+</body>
+</html>
